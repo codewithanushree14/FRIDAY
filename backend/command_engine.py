@@ -1,11 +1,11 @@
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 import subprocess
 import shutil
-from datetime import datetime, timedelta
+import time
 import re
 import webbrowser
 from urllib.parse import urlencode
-import os
 from backend.reminder_engine import (
     add_reminder,
     get_reminders,
@@ -13,7 +13,28 @@ from backend.reminder_engine import (
     cancel_reminder
 )
 from pathlib import Path
+
+# Platform opening lives in os_adapter (Phase 6); re-exported here because
+# process_command and existing tests refer to it as command_engine.open_path.
+from backend.os_adapter import open_path  # noqa: E402,F401
+
+PENDING_FILE_TTL_SECONDS = 120
+REMIND_PREFIX = "remind me to "
+ALLOWED_EXTENSIONS = {
+    ".pdf", ".docx", ".xlsx", ".pptx",
+    ".txt", ".png", ".jpg", ".jpeg",
+}
+
+
+@dataclass
+class PendingFile:
+    path: Path
+    expires_at: float
+
+
 pending_file = None
+
+
 def process_command(message: str):
     global pending_file
     command = message.lower().strip().rstrip("?!.")
@@ -69,7 +90,7 @@ def process_command(message: str):
             return "Unable to open the application."
     # Open Visual Studio Code
     if command in ("open vs code", "open visual studio code"):
-        code_path = shutil.which("code.exe")
+        code_path = shutil.which("code") or shutil.which("code.exe")
 
         if code_path:
             try:
@@ -108,8 +129,10 @@ def process_command(message: str):
                 return f"Searching Google for {query}."
 
             return "Unable to open the browser."
-            # Approved websites
-        websites = {
+    # Approved websites (fixed allow-list; the original code accidentally
+    # defined this dict inside the search loop above and relied on the
+    # loop variable leaking into module scope after the loop).
+    websites = {
         "open youtube": "https://www.youtube.com",
         "open gmail": "https://mail.google.com",
         "open github": "https://github.com",
@@ -122,7 +145,7 @@ def process_command(message: str):
         "open instagram": "https://www.instagram.com",
         "open spotify": "https://open.spotify.com",
         "open pinterest": "https://www.pinterest.com",
-        "open netflix": "https://www.netflix.com"
+        "open netflix": "https://www.netflix.com",
     }
 
     if command in websites:
@@ -148,11 +171,9 @@ def process_command(message: str):
         folder = folders[command]
 
         if folder.is_dir():
-            try:
-                os.startfile(str(folder))
+            if open_path(folder):
                 return f"Opening {folder.name} folder."
-            except OSError:
-                return "Unable to open the folder."
+            return "Unable to open the folder."
 
         return "The folder could not be located."
         # Search for files in approved folders
@@ -203,11 +224,6 @@ def process_command(message: str):
         pending_file = None
         filename = command[len("open file "):].strip()
 
-        allowed_extensions = {
-            ".pdf", ".docx", ".xlsx", ".pptx",
-            ".txt", ".png", ".jpg", ".jpeg"
-        }
-
         search_folders = [
             home / "OneDrive" / "Desktop",
             home / "Documents",
@@ -218,15 +234,23 @@ def process_command(message: str):
             if not folder.is_dir():
                 continue
 
-            for file in folder.iterdir():
+            try:
+                entries = list(folder.iterdir())
+            except OSError:
+                continue
+
+            for file in entries:
                 if (
                     file.is_file()
                     and not file.is_symlink()
                     and file.name.lower() == filename
-                    and file.suffix.lower() in allowed_extensions
+                    and file.suffix.lower() in ALLOWED_EXTENSIONS
                     and file.resolve().parent == folder.resolve()
                 ):
-                    pending_file = file
+                    pending_file = PendingFile(
+                        path=file,
+                        expires_at=time.monotonic() + PENDING_FILE_TTL_SECONDS,
+                    )
                     return (
                         f"Open {file.name}? "
                         "Say confirm file or cancel file."
@@ -238,26 +262,42 @@ def process_command(message: str):
         if pending_file is None:
             return "No file is waiting for confirmation."
 
-        file = pending_file
+        pending = pending_file
         pending_file = None
 
-        try:
-            if file.is_file() and not file.is_symlink():
-                os.startfile(str(file))
-                return f"Opening {file.name}."
+        if time.monotonic() > pending.expires_at:
+            return "The file confirmation has expired. Please ask again."
 
-            return "The file is no longer available."
+        file = pending.path
+        # Revalidate at confirmation time (TOCTOU): the path may have been
+        # replaced by a symlink or moved outside the approved folders.
+        allowed_parents = {
+            folder.resolve()
+            for folder in (
+                home / "OneDrive" / "Desktop",
+                home / "Documents",
+                home / "Downloads",
+            )
+            if folder.is_dir()
+        }
+        if (
+            file.is_file()
+            and not file.is_symlink()
+            and file.suffix.lower() in ALLOWED_EXTENSIONS
+            and file.resolve().parent in allowed_parents
+            and open_path(file)
+        ):
+            return f"Opening {file.name}."
 
-        except OSError:
-            return "Unable to open the file."
+        return "The file is no longer available or could not be opened."
 
     if command == "cancel file":
         pending_file = None
         return "File opening cancelled."
         # Create a reminder
     # Create a reminder
-    if command.startswith("remind me to "):
-        reminder_text = message.strip()[13:].strip()
+    if command.startswith(REMIND_PREFIX):
+        reminder_text = message.strip()[len(REMIND_PREFIX):].strip()
         now = datetime.now()
 
         # Relative time: in 10 minutes or in 2 hours

@@ -75,16 +75,37 @@ if (Test-Path "friday-processes.json") {
 
 Write-Host "Starting FRIDAY..." -ForegroundColor Cyan
 
+$pythonExe = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
+if (-not (Test-Path $pythonExe)) {
+    Write-Host "Python environment not found at $pythonExe" -ForegroundColor Red
+    Write-Host "Create it with:  python -m venv .venv; .venv\Scripts\python -m pip install -r backend\requirements.txt"
+    Write-FridayLog "ERROR: .venv python missing; aborting start."
+    exit 1
+}
+if (-not (Test-Path "$PSScriptRoot\frontend\node_modules")) {
+    Write-Host "Frontend dependencies missing. Run: cd frontend; npm ci" -ForegroundColor Red
+    Write-FridayLog "ERROR: frontend\node_modules missing; aborting start."
+    exit 1
+}
+
+# Per-session API token: generated here, inherited by both child processes
+# (backend reads FRIDAY_API_TOKEN, Vite exposes VITE_FRIDAY_TOKEN to the
+# frontend). Never written to disk or committed.
+$fridayToken = [Guid]::NewGuid().ToString("N")
+$env:FRIDAY_API_TOKEN = $fridayToken
+$env:VITE_FRIDAY_TOKEN = $fridayToken
+
+# Loopback-only binds are explicit: the API must never listen on LAN.
 $backend = Start-Process `
-    -FilePath "$PSScriptRoot\.venv\Scripts\python.exe" `
-    -ArgumentList "-m uvicorn backend.main:app" `
+    -FilePath $pythonExe `
+    -ArgumentList "-m uvicorn backend.main:app --host 127.0.0.1 --port 8000" `
     -WorkingDirectory $PSScriptRoot `
     -WindowStyle Minimized `
     -PassThru
 
 $frontend = Start-Process `
     -FilePath "cmd.exe" `
-    -ArgumentList "/c npm.cmd run dev -- --strictPort" `
+    -ArgumentList "/c npm.cmd run dev -- --strictPort --host 127.0.0.1" `
     -WorkingDirectory "$PSScriptRoot\frontend" `
     -WindowStyle Minimized `
     -PassThru

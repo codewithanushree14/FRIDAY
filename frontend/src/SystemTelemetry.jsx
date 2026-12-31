@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { apiFetch } from "./api";
 
 export default function SystemTelemetry() {
   const [info, setInfo] = useState(null);
@@ -11,10 +12,9 @@ export default function SystemTelemetry() {
 
     async function fetchSystemInfo() {
       try {
-        const response = await fetch(
-          "http://127.0.0.1:8000/system",
-          { signal: controller.signal }
-        );
+        const response = await apiFetch("/system", {
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error("Telemetry unavailable");

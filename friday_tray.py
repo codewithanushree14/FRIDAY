@@ -3,10 +3,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent
+
+# The tray uses the Windows mutex API and PowerShell launchers; on other
+# platforms pystray backends differ, so fail loudly instead of crashing
+# at import time with AttributeError (ctypes.WinDLL).
+if sys.platform != "win32":
+    print("friday_tray.py is Windows-only (Win32 mutex + PowerShell launcher).")
+    print("On macOS/Linux, start the backend/frontend with the commands in README.md.")
+    sys.exit(1)
+
 import pystray
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent
 # Prevent duplicate FRIDAY tray instances
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 

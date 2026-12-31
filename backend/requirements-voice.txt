@@ -1,0 +1,7 @@
+# Optional voice pipeline + system tray (wake_word.py, friday_tray.py).
+# Not required by the backend API. vosk/sounddevice need platform wheels;
+# the wake-word model itself is a separate ~40MB download (see README).
+vosk
+sounddevice
+pystray
+pillow

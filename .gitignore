@@ -34,3 +34,14 @@ logs/
 friday-processes.json
 *.log
 backend/reminders.json
+# Corruption-quarantine and atomic-write temp files from backend/json_store.py
+*.corrupt-*
+*.tmp-*
+# SQLite store (Phase 4) + sidecars
+backend/friday.db
+backend/friday.db-wal
+backend/friday.db-shm
+*.db-wal
+*.db-shm
+# Audit trail (local only)
+backend/friday-audit.jsonl*
