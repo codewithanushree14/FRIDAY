@@ -1,0 +1,36 @@
+# Private information
+.env
+.env.*
+!.env.example
+memory.json
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Frontend dependencies
+node_modules/
+
+# Build files
+dist/
+build/
+
+# Logs
+*.log
+
+# Editor settings
+.vscode/
+
+# Backup folders
+FRIDAY_Backup*/
+friday-processes.json
+# FRIDAY V1.1 runtime files
+models/
+logs/
+friday-processes.json
+*.log
+backend/reminders.json
