@@ -3,6 +3,7 @@
 
 - [Live Portfolio & Demo](https://friday-ai-portfolio.jetjackrabbit4096.chatgpt.site)
 - [GitHub Repository](https://github.com/codewithanushree14/FRIDAY)
+- [Live Interactive AI Demo](https://codewithanushree14.github.io/FRIDAY/)
 
 FRIDAY is a locally powered personal AI assistant featuring a futuristic command centre, intelligent conversations, voice interaction and everyday task automation.
 
