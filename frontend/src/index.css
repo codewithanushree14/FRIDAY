@@ -109,3 +109,77 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+.browser-demo {
+  box-sizing: border-box;
+  width: min(960px, 94vw);
+  min-height: 85vh;
+  margin: 24px auto;
+  padding: 28px;
+  background: radial-gradient(
+    ellipse at top, #351408, #0c0806 70%
+  );
+  border: 1px solid #ff6600;
+  border-radius: 14px;
+  color: #ffb366;
+  box-shadow: 0 0 30px #ff440022;
+  font-family: monospace;
+}
+
+.browser-demo h1 {
+  color: #ff7700;
+  font-size: 40px;
+  letter-spacing: 8px;
+  text-shadow: 0 0 20px #ff440088;
+}
+
+.demo-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 240px;
+  max-height: 50vh;
+  overflow-y: auto;
+  gap: 15px;
+  padding: 20px 0;
+  text-align: left;
+}
+
+.demo-chat > div {
+  padding: 16px;
+  background: #211009;
+  border: 1px solid #633018;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.demo-chat > div:nth-child(even) {
+  border-left: 3px solid #ff6600;
+}
+
+.browser-demo form {
+  display: flex;
+  gap: 10px;
+}
+
+.browser-demo input {
+  flex: 1;
+  min-width: 0;
+  padding: 15px;
+  background: #140b07;
+  border: 1px solid #ff6600;
+  border-radius: 8px;
+  color: #ffb366;
+}
+
+.browser-demo button {
+  padding: 12px 20px;
+  background: #ec5100;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.browser-demo button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
